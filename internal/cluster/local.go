@@ -12,6 +12,16 @@ import (
 
 var defaultRegions = []string{"us-east", "us-west", "eu-west", "ap-south"}
 
+// DemoLatencyMs is the one-way delay between the default regions that
+// `chakredb demo --latency` injects, in the format of
+// Config.SimulatedLatencyMs.
+func DemoLatencyMs() map[string]int {
+	return map[string]int{
+		"us-east|us-west": 30, "us-east|eu-west": 40, "us-west|eu-west": 70,
+		"us-east|ap-south": 100, "us-west|ap-south": 90, "eu-west|ap-south": 60,
+	}
+}
+
 // LocalCluster runs a whole multi-node cluster inside one process, with
 // nodes spread round-robin across regions. It backs the test suites and the
 // `chakredb demo` command, and exposes fault injection for chaos testing.

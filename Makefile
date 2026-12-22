@@ -1,4 +1,4 @@
-.PHONY: build test test-race chaos fuzz bench demo cluster-start cluster-stop clean
+.PHONY: build test test-race chaos fuzz bench chart demo cluster-start cluster-stop clean
 
 build:
 	go build -o bin/ ./cmd/...
@@ -18,6 +18,10 @@ fuzz:
 
 bench:
 	go test -run=^$$ -bench=. -benchtime=3s ./internal/storage/ ./internal/cluster/
+
+# Read-your-write latency per consistency level (docs/read-latency.{json,svg}); takes ~12 minutes.
+chart:
+	go run ./scripts/readlatency
 
 demo: build
 	./bin/chakredb demo --nodes 5 --shards 8

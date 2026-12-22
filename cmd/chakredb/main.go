@@ -136,10 +136,7 @@ func demo(args []string) {
 		opts.Logger = logger
 	}
 	if *latency {
-		opts.Latency = map[string]int{
-			"us-east|us-west": 30, "us-east|eu-west": 40, "us-west|eu-west": 70,
-			"us-east|ap-south": 100, "us-west|ap-south": 90, "eu-west|ap-south": 60,
-		}
+		opts.Latency = cluster.DemoLatencyMs()
 	}
 	logger.Printf("starting %d-node demo cluster with %d shards in %s", *nodes, *shards, dir)
 	lc, err := cluster.StartLocal(dir, opts)

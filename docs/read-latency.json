@@ -1,0 +1,164 @@
+{
+  "generated": "2026-12-22T23:51:12Z",
+  "command": "go run ./scripts/readlatency -n 200",
+  "commit": "8f7b3be-dirty",
+  "go": "go1.26.4",
+  "platform": "darwin/arm64",
+  "nodes": 5,
+  "shards": 8,
+  "replicas_per_shard": 3,
+  "samples_per_cell": 200,
+  "simulated_one_way_latency_ms": {
+    "eu-west|ap-south": 60,
+    "us-east|ap-south": 100,
+    "us-east|eu-west": 40,
+    "us-east|us-west": 30,
+    "us-west|ap-south": 90,
+    "us-west|eu-west": 70
+  },
+  "shard_leaders": {
+    "1": "n2 (us-west)",
+    "2": "n2 (us-west)",
+    "3": "n3 (eu-west)",
+    "4": "n1 (us-east)",
+    "5": "n3 (eu-west)",
+    "6": "n1 (us-east)",
+    "7": "n1 (us-east)",
+    "8": "n2 (us-west)"
+  },
+  "leader_changes_during_run": 0,
+  "results": [
+    {
+      "region": "us-east",
+      "node": "n1",
+      "mode": "strong",
+      "n": 200,
+      "p50_ms": 180.595,
+      "p95_ms": 241.114,
+      "p99_ms": 241.818,
+      "mean_ms": 169.444,
+      "stale_reads": 0
+    },
+    {
+      "region": "us-east",
+      "node": "n1",
+      "mode": "causal",
+      "n": 200,
+      "p50_ms": 0.135,
+      "p95_ms": 0.427,
+      "p99_ms": 13.036,
+      "mean_ms": 0.54,
+      "stale_reads": 0
+    },
+    {
+      "region": "us-east",
+      "node": "n1",
+      "mode": "eventual",
+      "n": 200,
+      "p50_ms": 0.117,
+      "p95_ms": 0.355,
+      "p99_ms": 0.531,
+      "mean_ms": 0.191,
+      "stale_reads": 18
+    },
+    {
+      "region": "us-west",
+      "node": "n2",
+      "mode": "strong",
+      "n": 200,
+      "p50_ms": 169.254,
+      "p95_ms": 242.234,
+      "p99_ms": 251.95,
+      "mean_ms": 172.482,
+      "stale_reads": 0
+    },
+    {
+      "region": "us-west",
+      "node": "n2",
+      "mode": "causal",
+      "n": 200,
+      "p50_ms": 0.099,
+      "p95_ms": 84.961,
+      "p99_ms": 128.832,
+      "mean_ms": 20.544,
+      "stale_reads": 0
+    },
+    {
+      "region": "us-west",
+      "node": "n2",
+      "mode": "eventual",
+      "n": 200,
+      "p50_ms": 0.025,
+      "p95_ms": 60.604,
+      "p99_ms": 61.084,
+      "mean_ms": 17.343,
+      "stale_reads": 33
+    },
+    {
+      "region": "eu-west",
+      "node": "n3",
+      "mode": "strong",
+      "n": 200,
+      "p50_ms": 240.563,
+      "p95_ms": 242.268,
+      "p99_ms": 244.362,
+      "mean_ms": 204.856,
+      "stale_reads": 0
+    },
+    {
+      "region": "eu-west",
+      "node": "n3",
+      "mode": "causal",
+      "n": 200,
+      "p50_ms": 25.619,
+      "p95_ms": 80.754,
+      "p99_ms": 136.3,
+      "mean_ms": 37.71,
+      "stale_reads": 0
+    },
+    {
+      "region": "eu-west",
+      "node": "n3",
+      "mode": "eventual",
+      "n": 200,
+      "p50_ms": 0.032,
+      "p95_ms": 80.766,
+      "p99_ms": 80.925,
+      "mean_ms": 24.591,
+      "stale_reads": 60
+    },
+    {
+      "region": "ap-south",
+      "node": "n4",
+      "mode": "strong",
+      "n": 200,
+      "p50_ms": 290.288,
+      "p95_ms": 321.188,
+      "p99_ms": 321.826,
+      "mean_ms": 274.282,
+      "stale_reads": 0
+    },
+    {
+      "region": "ap-south",
+      "node": "n4",
+      "mode": "causal",
+      "n": 200,
+      "p50_ms": 120.319,
+      "p95_ms": 330.333,
+      "p99_ms": 330.603,
+      "mean_ms": 112.054,
+      "stale_reads": 0
+    },
+    {
+      "region": "ap-south",
+      "node": "n4",
+      "mode": "eventual",
+      "n": 200,
+      "p50_ms": 0.039,
+      "p95_ms": 120.716,
+      "p99_ms": 121.026,
+      "mean_ms": 50.624,
+      "stale_reads": 130
+    }
+  ]
+}
