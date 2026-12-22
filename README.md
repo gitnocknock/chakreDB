@@ -1,10 +1,16 @@
 # chakreDB
 
-A distributed SQL database written from scratch in Go: an LSM-tree storage
-engine, Raft consensus for each shard, distributed ACID transactions, hybrid
-logical clocks, consistent-hash sharding across regions, and a SQL layer that
-speaks the PostgreSQL wire protocol. Apart from the Go standard library it has
-no dependencies.
+## What it is
+
+chakreDB is a distributed SQL database written from scratch in Go. Data is
+stored in an LSM-tree storage engine and split into shards with consistent
+hashing, with replicas spread across regions. Each shard runs its own Raft
+group. Transactions stay ACID even when they span shards, and timestamps come
+from hybrid logical clocks. The SQL layer speaks the PostgreSQL wire protocol,
+so you can connect with `psql`.
+
+The quickest way to see it is the demo, which runs a whole cluster in one
+process:
 
 ```
 $ make demo                                   # 5 nodes, 8 shards, 4 regions, one process
@@ -19,42 +25,45 @@ chakredb=> EXPLAIN SELECT name FROM users WHERE id IN (1, 2);
      PointLookup users [id=1 → shard 8; id=2 → shard 3]
 ```
 
+## Dependencies
+
+There are no third-party Go modules. Everything is built on the standard
+library, so the only thing you need to fetch is Go itself.
+
+To build and run it:
+
+- Go 1.26.4 or newer (the version in `go.mod`)
+- `make`, for the build, test and demo targets
+- `bash`, for `scripts/cluster.sh`, which runs a multi-process cluster
+
+Optional:
+
+- `psql` or another Postgres client, to run SQL against it
+- `curl`, for the HTTP API examples
+
 ## Architecture
 
 ```
             psql / drivers          HTTP JSON API          chakrecli
                   │ pgwire               │ /sql /kv /scan       │
-┌─────────────────▼──────────────────────▼──────────────────────▼──────────┐
-│ SQL LAYER        lexer → parser → planner → executor           internal/sql │
+┌─────────────────▼──────────────────────▼──────────────────────▼────────────┐
+│ SQL LAYER        lexer → parser → planner → executor          internal/sql │
 │                  PK lookup · index scan · full scan · hash join · GROUP BY │
-├──────────────────────────────────────────────────────────────────────────┤
-│ TRANSACTIONS     OCC read set · buffered writes · 1PC / 2PC · resolver    │
-│ & ROUTING        latency-aware replica choice · leader hints · HLC        │
-│                                                          internal/cluster │
-├──────────────────────────────────────────────────────────────────────────┤
-│ CONSENSUS        one Raft group per shard: pre-vote, ReadIndex,           │
-│                  check-quorum, snapshots, InstallSnapshot  internal/raft  │
-├──────────────────────────────────────────────────────────────────────────┤
-│ STATE MACHINE    versioned KV · write intents · txn records  internal/kv  │
-├──────────────────────────────────────────────────────────────────────────┤
-│ STORAGE          WAL → skiplist memtable → SSTables (bloom + index)       │
-│                  leveled compaction L0–L3          internal/storage       │
-└──────────────────────────────────────────────────────────────────────────┘
+├────────────────────────────────────────────────────────────────────────────┤
+│ TRANSACTIONS     OCC read set · buffered writes · 1PC / 2PC · resolver     │
+│ & ROUTING        latency-aware replica choice · leader hints · HLC         │
+│                                                          internal/cluster  │
+├────────────────────────────────────────────────────────────────────────────┤
+│ CONSENSUS        one Raft group per shard: pre-vote, ReadIndex,            │
+│                  check-quorum, snapshots, InstallSnapshot  internal/raft   │
+├────────────────────────────────────────────────────────────────────────────┤
+│ STATE MACHINE    versioned KV · write intents · txn records  internal/kv   │
+├────────────────────────────────────────────────────────────────────────────┤
+│ STORAGE          WAL → skiplist memtable → SSTables (bloom + index)        │
+│                  leveled compaction L0–L3          internal/storage        │
+└────────────────────────────────────────────────────────────────────────────┘
   sharding: keys → shards and shards → nodes via consistent hashing   internal/ring
 ```
-
-| Package | What it does |
-|---|---|
-| [internal/storage](internal/storage) | LSM-tree engine. Every write is appended to a CRC-framed WAL and fsynced before it goes into the memtable. The memtable is a skiplist with one writer and lock-free readers. Full memtables are flushed to immutable SSTables made of 4 KB checksummed blocks, an index block and a bloom filter (10 bits/key, ~1% false positives). A background goroutine runs leveled compaction with a rate limiter, merging L0→L1 and Ln→Ln+1 and dropping tombstones when no deeper level overlaps. Reads and iterators pin a ref-counted version, so compaction never deletes a file someone is reading. |
-| [internal/raft](internal/raft) | Raft implemented from scratch: leader election with randomized timeouts and **pre-vote**, log replication with fast conflict backtracking, **check-quorum** so an isolated leader steps down, **ReadIndex** for linearizable reads, snapshot-based log compaction, and `InstallSnapshot` for followers that fall behind. Term, vote, log and snapshots are persisted and survive crashes. |
-| [internal/kv](internal/kv) | The state machine each shard replicates. It stores versioned values and implements the shard-side halves of the transaction protocols: 1PC commit, 2PC prepare/resolve with read and write intents, and a first-writer-wins transaction record. The applied Raft index is written in the same atomic batch as the data, so a restart never re-applies an entry. |
-| [internal/cluster](internal/cluster) | Topology, the RPC transport (net/rpc, carrying HLC timestamps on every message), the router and the transaction coordinator. |
-| [internal/hlc](internal/hlc) | Hybrid logical clocks: a 48-bit physical part and a 16-bit logical counter packed into a uint64, with a guard on maximum clock offset. |
-| [internal/ring](internal/ring) | Consistent hashing with virtual nodes. Replica placement spreads replicas across regions. |
-| [internal/sql](internal/sql) | SQL lexer, recursive-descent parser, planner and executor. |
-| [internal/pgwire](internal/pgwire) | PostgreSQL v3 wire protocol (simple query flow). Errors carry proper SQLSTATE codes, e.g. `40001` for serialization failures. |
-| [internal/server](internal/server) | HTTP API: KV, SQL sessions, `/status`, and Prometheus `/metrics`. |
-| [internal/metrics](internal/metrics) | A small Prometheus text-format registry: counters, gauges and histograms. |
 
 ### Sharding and replication
 
@@ -195,31 +204,26 @@ flush latency.
 | Linearizable point read (ReadIndex, concurrent reads share heartbeat rounds) | ~560k ops/s |
 | Cross-shard read-modify-write transaction (2PC) | ~8.7k txn/s |
 
-## Differences from the reference design
+## What's next
 
-These are deliberate scope decisions:
+Right now the cluster layout is fixed. Shards, replica placement and the list
+of nodes all come from the config file, and none of it changes while the
+cluster is running. Making that dynamic is the biggest thing on my list: Raft
+membership changes so nodes can join and leave a live cluster, shards that
+split when they grow too big (and merge when they shrink), and rebalancing
+that actually moves data between nodes. The ring already works out where keys
+should go when the set of nodes changes. What's missing is moving them there.
 
-- **Transport**: Go's `net/rpc` with gob encoding instead of gRPC, which keeps
-  the build free of dependencies and code generation.
-- **Parser**: hand-written recursive descent with precedence climbing, not a
-  generated LALR parser.
-- **Planner**: rule-based (PK lookup, then index, then scan). There are no
-  table statistics or cost model yet.
-- **Topology is static**: shards, placement and membership come from the
-  config. Raft membership changes (joint consensus), automatic shard
-  splitting and merging, and online rebalancing are not implemented. The ring
-  keeps remapping to about 1/N of keys when nodes change, but data is not
-  moved yet.
-- **No CRDTs or vector clocks**: every write goes through its shard's Raft
-  leader, so replicas never accept conflicting concurrent writes that would
-  need merging. "Eventual" here means a follower read that may be stale, not
-  writes accepted on several replicas.
-- **Range scans in read-write transactions** are not protected against
-  phantoms (point reads are fully validated). Read-only transactions are
-  validated, ranges included.
-- **Observability**: Prometheus metrics only; there's no OpenTelemetry
-  tracing.
-- **Postgres protocol**: only the simple query protocol is supported, not the
-  extended (prepared statement) protocol.
-- **Snapshots** go out as a single in-memory message, which is fine for
-  shards up to a few hundred MB.
+Other things I want to get to:
+- **Prepared statements.** The Postgres server only handles the simple query
+  protocol. Many drivers use the extended protocol by default, so supporting
+  it would open chakreDB up to a lot more clients.
+- **A cost-based planner.** Plans are picked by fixed rules today: primary key
+  lookup, then a secondary index, then a full scan. With table statistics and
+  a cost model it could make better choices, especially for joins.
+- **Chunked snapshots.** A follower that falls far behind gets the whole
+  snapshot in one message. That's fine up to a few hundred MB per shard, but
+  streaming it in chunks would remove the limit.
+- **Tracing.** Prometheus metrics cover the basics, but following one
+  transaction across shards and nodes needs real distributed tracing,
+  probably OpenTelemetry.
