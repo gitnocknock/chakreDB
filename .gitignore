@@ -1,0 +1,6 @@
+bin/
+data/
+logs/
+*.test
+*.out
+testdata/fuzz/

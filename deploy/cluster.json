@@ -1,0 +1,14 @@
+{
+  "shards": 8,
+  "replication_factor": 3,
+  "virtual_nodes": 256,
+  "sync_writes": true,
+  "max_clock_offset_ms": 500,
+  "nodes": [
+    {"id": "n1", "region": "us-east",  "rpc_addr": "127.0.0.1:7001", "http_addr": "127.0.0.1:8081", "pg_addr": "127.0.0.1:5441"},
+    {"id": "n2", "region": "us-west",  "rpc_addr": "127.0.0.1:7002", "http_addr": "127.0.0.1:8082", "pg_addr": "127.0.0.1:5442"},
+    {"id": "n3", "region": "eu-west",  "rpc_addr": "127.0.0.1:7003", "http_addr": "127.0.0.1:8083", "pg_addr": "127.0.0.1:5443"},
+    {"id": "n4", "region": "ap-south", "rpc_addr": "127.0.0.1:7004", "http_addr": "127.0.0.1:8084", "pg_addr": "127.0.0.1:5444"},
+    {"id": "n5", "region": "us-east",  "rpc_addr": "127.0.0.1:7005", "http_addr": "127.0.0.1:8085", "pg_addr": "127.0.0.1:5445"}
+  ]
+}
