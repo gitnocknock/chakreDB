@@ -278,3 +278,10 @@ Other things I want to get to:
 - **Tracing.** Prometheus metrics cover the basics, but following one
   transaction across shards and nodes needs real distributed tracing,
   probably OpenTelemetry.
+
+## License
+
+chakreDB is released under the [MIT License](LICENSE). In short, you can use,
+copy, change and share it, including commercially, as long as you keep the
+copyright notice. See [opensource.org/license/mit](https://opensource.org/license/mit)
+for more on what that means.
